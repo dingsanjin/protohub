@@ -26,7 +26,8 @@ backend/.env
 backend/.env.local
 
 # Local data (runtime generated)
-backend/uploads/
+# uploads 路径相对启动目录：从根目录启动落在根 uploads/，从 backend 启动落在 backend/uploads，一并挡住
+uploads/
 backend/database/dev.sqlite3
 backend/database/test.sqlite3
 **/*.sqlite3

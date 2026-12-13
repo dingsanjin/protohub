@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { findUserByUsername, findUserByEmail, createUser as createUserRepo } from '../repositories/userRepository';
+import { findUserByUsername, findUserByEmail, createUser as createUserRepo, updateUser } from '../repositories/userRepository';
 import type { User, JwtPayload } from '../types';
 
 // 登录失败限速（内存计数，进程重启即清）：同一账号连错 5 次锁 10 分钟，防弱密码被脚本爆破
@@ -24,6 +24,11 @@ export async function login(identifier: string, password: string): Promise<{ use
 
   if (!user || user.status !== 'active') {
     return null;
+  }
+
+  // 首次启动：admin 密码为空（种子不设默认密码），引导走初始化流程
+  if (!user.password) {
+    throw new Error('SETUP_REQUIRED: 首次使用，请先设置管理员密码');
   }
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
@@ -79,4 +84,21 @@ export function verifyToken(token: string): JwtPayload | null {
   } catch {
     return null;
   }
+}
+
+
+// ===== 首次启动初始化（admin 密码为空时可用） =====
+export async function isAdminUninitialized(): Promise<boolean> {
+  const user = await findUserByUsername('admin');
+  return !user || user.password === '';
+}
+
+export async function setupAdminPassword(password: string): Promise<void> {
+  const user = await findUserByUsername('admin');
+  if (!user) throw new Error('初始化账号不存在');
+  if (user.password !== '') {
+    throw new Error('SETUP_NOT_ALLOWED: 管理员密码已设置，如需修改请登录后在右上角操作');
+  }
+  if (password.length < 6) throw new Error('密码长度不能少于6位');
+  await updateUser(user.id, { password: await bcrypt.hash(password, 10) });
 }

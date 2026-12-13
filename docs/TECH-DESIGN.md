@@ -1069,7 +1069,7 @@ npm install
 cat > .env << EOF
 PORT=3000
 JWT_SECRET=dev_secret_key
-ADMIN_PASSWORD=admin123456
+# 首次启动无默认密码，页面引导设置
 DATA_DIR=../data
 EOF
 

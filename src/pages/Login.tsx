@@ -1,12 +1,42 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Form, Input, Button, Alert, Spin } from 'antd';
 import { UserOutlined, LockOutlined, ArrowRightOutlined, FolderOutlined, ShareAltOutlined, EyeOutlined, TeamOutlined } from '@ant-design/icons';
 import { useAuth } from '@/hooks/useAuth';
+import { setupRequired, setupPassword } from '@/api/auth';
 
 export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { login } = useAuth();
+  // 首次启动初始化：admin 密码为空时引导设置（一次性）
+  const [needSetup, setNeedSetup] = useState(false);
+  const [setupPwd, setSetupPwd] = useState('');
+  const [setupConfirm, setSetupConfirm] = useState('');
+
+  useEffect(() => {
+    setupRequired().then(setNeedSetup).catch(() => {});
+  }, []);
+
+  const handleSetupSubmit = async () => {
+    setError(null);
+    if (setupPwd.length < 6) { setError('密码长度不能少于 6 位'); return; }
+    if (setupPwd !== setupConfirm) { setError('两次输入的密码不一致'); return; }
+    setLoading(true);
+    try {
+      await setupPassword(setupPwd);
+      // 设置成功直接登录
+      const ok = await login({ username: 'admin', password: setupPwd });
+      if (ok) {
+        setTimeout(() => { window.location.href = '/dashboard'; }, 100);
+      } else {
+        setNeedSetup(false);
+      }
+    } catch (e: any) {
+      setError(e?.message || '设置失败，请重试');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (values: { username: string; password: string }) => {
     setLoading(true);
@@ -93,15 +123,44 @@ export default function Login() {
       <div className="login-form-side">
         <div className="login-form-card">
           <div className="login-form-header">
-            <span className="login-form-eyebrow">欢迎回来</span>
-            <h2 className="login-form-title">登录到工作台</h2>
-            <p className="login-form-sub">请输入您的账号信息</p>
+            <span className="login-form-eyebrow">{needSetup ? '系统初始化' : '欢迎回来'}</span>
+            <h2 className="login-form-title">{needSetup ? '设置管理员密码' : '登录到工作台'}</h2>
+            <p className="login-form-sub">{needSetup ? '首次使用，设置一次即可登录' : '请输入您的账号信息'}</p>
           </div>
 
           {error && (
             <Alert message={error} type="error" showIcon className="login-alert" />
           )}
 
+          {needSetup ? (
+          <Form
+            name="setup"
+            layout="vertical"
+            onFinish={handleSetupSubmit}
+            autoComplete="off"
+            className="login-form"
+          >
+            <Form.Item label="管理员密码" rules={[{ required: true, message: '请输入密码' }]}>
+              <Input.Password
+                placeholder="至少 6 位"
+                value={setupPwd}
+                onChange={(e) => setSetupPwd(e.target.value)}
+              />
+            </Form.Item>
+            <Form.Item label="确认密码" rules={[{ required: true, message: '请再次输入' }]}>
+              <Input.Password
+                placeholder="再输入一次"
+                value={setupConfirm}
+                onChange={(e) => setSetupConfirm(e.target.value)}
+              />
+            </Form.Item>
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button type="primary" htmlType="submit" loading={loading} block className="login-submit-btn">
+                设置并登录 →
+              </Button>
+            </Form.Item>
+          </Form>
+          ) : (
           <Form
             name="login"
             layout="vertical"
@@ -148,6 +207,7 @@ export default function Login() {
               </Button>
             </Form.Item>
           </Form>
+          )}
         </div>
 
         <p className="login-footer">ProtoHub · Prototype Library · Est. 2026</p>

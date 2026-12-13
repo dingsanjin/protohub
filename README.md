@@ -84,7 +84,7 @@ npm install && npm run build
 docker compose up -d
 ```
 
-访问 `http://<服务器IP>:8090`，默认管理员 `admin / admin123456`（**首次登录后请立即修改**）。
+访问 `http://<服务器IP>:8090`，首次打开会引导你设置管理员密码（仅此一次，之后正常登录）。
 
 ### 快速开始（Node 直跑）
 

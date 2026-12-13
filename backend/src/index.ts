@@ -15,6 +15,12 @@ import { findFileByShortId } from './repositories/fileRepository';
 import { logger } from './utils/logger';
 
 const app = express();
+
+// 启动自检：缺 JWT_SECRET 时开机即报清楚，避免首次登录才莫名崩溃
+if (!process.env.JWT_SECRET) {
+  console.error('[启动失败] 未配置 JWT_SECRET：请复制 backend/.env.example 为 .env 并设置随机长串');
+  process.exit(1);
+}
 const PORT = process.env.PORT || 3000;
 
 app.use(cors({

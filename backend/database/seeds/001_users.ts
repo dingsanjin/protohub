@@ -1,15 +1,8 @@
 import type { Knex } from 'knex';
-import bcrypt from 'bcrypt';
 
+// 首次启动不设默认密码：admin 密码为空，登录页检测到后引导设置（仅一次）
 export async function seed(knex: Knex): Promise<void> {
-  const hashedPassword = await bcrypt.hash('admin123456', 10);
-
   await knex('users').insert([
-    {
-      username: 'admin',
-      password: hashedPassword,
-      role: 'super_admin',
-      status: 'active',
-    },
+    { username: 'admin', password: '', role: 'super_admin', status: 'active' },
   ]);
 }
